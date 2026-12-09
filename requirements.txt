@@ -1,0 +1,4 @@
+Django>=5.0,<5.2
+celery>=5.4,<5.6
+psycopg[binary]>=3.1
+gunicorn>=22.0

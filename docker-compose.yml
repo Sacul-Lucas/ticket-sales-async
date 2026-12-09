@@ -1,0 +1,86 @@
+x-app-env: &app-env
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-secret-key-troque-em-producao}
+  DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+  DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-*}
+  POSTGRES_DB: ${POSTGRES_DB:-ingressos}
+  POSTGRES_USER: ${POSTGRES_USER:-ingressos}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ingressos}
+  POSTGRES_HOST: db
+  POSTGRES_PORT: 5432
+  RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+
+x-worker: &worker
+  build: .
+  restart: unless-stopped
+  environment: *app-env
+  depends_on:
+    db:
+      condition: service_healthy
+    rabbitmq:
+      condition: service_healthy
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ingressos}
+      POSTGRES_USER: ${POSTGRES_USER:-ingressos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ingressos}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ingressos} -d ${POSTGRES_DB:-ingressos}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # RabbitMQ Management (http://localhost:15672)
+    volumes:
+      - rabbitmqdata:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  web:
+    build: .
+    command: sh -c "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"
+    environment: *app-env
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  # Workers: sem container_name e sem portas fixas, para permitir
+  # replicação: docker compose up -d --scale worker_pagamentos=3
+  worker_pagamentos:
+    <<: *worker
+    command: celery -A config worker -Q pagamentos -n pag@%h -c ${WORKER_CONCURRENCY:-1} -l info
+
+  worker_ingressos:
+    <<: *worker
+    command: celery -A config worker -Q ingressos -n ing@%h -c ${WORKER_CONCURRENCY:-1} -l info
+
+  worker_notificacoes:
+    <<: *worker
+    command: celery -A config worker -Q notificacoes -n not@%h -c ${WORKER_CONCURRENCY:-1} -l info
+
+volumes:
+  pgdata:
+  rabbitmqdata:
