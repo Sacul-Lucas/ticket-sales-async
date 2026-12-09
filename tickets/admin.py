@@ -13,6 +13,7 @@ class EventoAdmin(admin.ModelAdmin):
 class CompraAdmin(admin.ModelAdmin):
     list_display = ("id", "nome_cliente", "evento", "quantidade", "valor_total", "status", "criado_em")
     list_filter = ("status",)
+    readonly_fields = ("criado_em", "atualizado_em")
 
 
 admin.site.register(Pagamento)

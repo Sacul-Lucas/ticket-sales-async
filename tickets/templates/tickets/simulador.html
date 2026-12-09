@@ -1,0 +1,29 @@
+{% extends "tickets/base.html" %}
+{% block title %}Simulador de demanda{% endblock %}
+{% block content %}
+<h1>Simulador de demanda</h1>
+<p class="muted">
+  Gera várias solicitações de compra de uma vez. Cada uma passa pelas mesmas regras da compra normal
+  (verificação de estoque, reserva e publicação na fila <code>pagamentos</code>).
+  Acompanhe o efeito no <a href="{% url 'painel' %}">painel</a> e no RabbitMQ Management.
+</p>
+
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      {% if field.name != "total" %}
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}{{ field.errors }}
+      {% endif %}
+    {% endfor %}
+    {{ form.total.errors }}
+    <div class="row" style="margin-top:16px">
+      <button class="btn" type="submit" name="total" value="10">Gerar 10 solicitações</button>
+      <button class="btn" type="submit" name="total" value="50">Gerar 50 solicitações</button>
+      <button class="btn" type="submit" name="total" value="100">Gerar 100 solicitações</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

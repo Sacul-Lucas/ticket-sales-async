@@ -21,12 +21,22 @@
     .msg.success { background: #dcfce7; } .msg.error { background: #fee2e2; }
     .errorlist { color: #b91c1c; list-style: none; padding: 0; margin: 4px 0 0; }
     .badge { padding: 2px 8px; border-radius: 10px; background: #e5e7eb; font-size: 12px; }
+    .badge.ok { background: #dcfce7; } .badge.fail { background: #fee2e2; } .badge.run { background: #dbeafe; }
+    .passos { display: flex; list-style: none; padding: 0; margin: 16px 0; gap: 8px; }
+    .passos li { flex: 1; text-align: center; padding: 10px 4px; border-radius: 6px; background: #e5e7eb; font-size: 14px; }
+    .passos li.done { background: #dcfce7; } .passos li.active { background: #dbeafe; font-weight: 600; }
+    .passos li.fail { background: #fee2e2; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .metric { background: #fff; border-radius: 8px; padding: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .metric .n { font-size: 28px; font-weight: 700; } .metric .t { font-size: 13px; color: #4b5563; }
+    .muted { color: #6b7280; font-size: 13px; }
+    .row { display: flex; gap: 12px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
   <header>
     <a href="{% url 'comprar' %}">Comprar ingressos</a>
-    {% if user.is_staff %}<a href="{% url 'evento_list' %}">Eventos</a><a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+    {% if user.is_staff %}<a href="{% url 'evento_list' %}">Eventos</a><a href="{% url 'painel' %}">Painel</a><a href="{% url 'simulador' %}">Simulador</a><a href="{% url 'admin:index' %}">Admin</a>{% endif %}
   </header>
   <main>
     {% for message in messages %}<div class="msg {{ message.tags }}">{{ message }}</div>{% endfor %}

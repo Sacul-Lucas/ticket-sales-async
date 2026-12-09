@@ -6,13 +6,84 @@
   <p><strong>Evento:</strong> {{ compra.evento.nome }}</p>
   <p><strong>Cliente:</strong> {{ compra.nome_cliente }} ({{ compra.email }})</p>
   <p><strong>Quantidade:</strong> {{ compra.quantidade }} · <strong>Total:</strong> R$ {{ compra.valor_total }}</p>
-  <p><strong>Status:</strong> <span class="badge">{{ compra.get_status_display }}</span></p>
-  <small>A atualização automática do status será adicionada na Fase 4.</small>
+  <p><strong>Status:</strong> <span id="status" class="badge">{{ compra.get_status_display }}</span>
+     <span id="aviso" class="muted"></span></p>
+
+  <ol class="passos" id="passos">
+    <li>1. Pagamento</li>
+    <li>2. Emissão dos ingressos</li>
+    <li>3. Notificação</li>
+    <li>4. Concluído</li>
+  </ol>
+  <p id="mensagem" class="muted">Esta página se atualiza sozinha.</p>
 </div>
-{% if ingressos %}
-<div class="card">
-  <h2>Ingressos</h2>
-  <ul>{% for i in ingressos %}<li>{{ i.codigo }}</li>{% endfor %}</ul>
+
+<div class="card" id="box-ingressos" hidden>
+  <h2>Seus ingressos</h2>
+  <ul id="lista-ingressos"></ul>
 </div>
-{% endif %}
+
+<script>
+(function () {
+  var URL_STATUS = "{% url 'compra_status_api' compra.pk %}";
+  var INTERVALO_MS = 2000;
+  var passos = document.querySelectorAll("#passos li");
+  var elStatus = document.getElementById("status");
+  var elAviso = document.getElementById("aviso");
+  var elMsg = document.getElementById("mensagem");
+  var boxIng = document.getElementById("box-ingressos");
+  var listaIng = document.getElementById("lista-ingressos");
+  var ultimoIngressos = "";
+
+  function render(d) {
+    elStatus.textContent = d.status_label;
+    elStatus.className = "badge " + (d.status === "CONCLUIDO" ? "ok" : (d.final ? "fail" : "run"));
+
+    passos.forEach(function (li, i) {
+      li.className = "";
+      if (d.passo_falha === i) { li.className = "fail"; }
+      else if (d.passo_ativo !== null && i < d.passo_ativo) { li.className = "done"; }
+      else if (d.passo_ativo !== null && i === d.passo_ativo && !d.final) { li.className = "active"; }
+    });
+
+    if (d.status === "CONCLUIDO") {
+      elMsg.textContent = "Compra concluída! Seus ingressos estão abaixo e a confirmação foi enviada ao seu e-mail.";
+    } else if (d.status === "PAGAMENTO_RECUSADO") {
+      elMsg.textContent = "Pagamento recusado. A compra foi cancelada e os ingressos voltaram à disponibilidade.";
+    } else if (d.status === "ERRO") {
+      elMsg.textContent = "Não foi possível concluir a compra." + (d.erro ? " Detalhe: " + d.erro : "");
+    } else {
+      elMsg.textContent = "Processando sua compra… esta página se atualiza sozinha."
+        + (d.tentativas ? " (nova tentativa " + d.tentativas + ")" : "");
+    }
+
+    var assinatura = JSON.stringify(d.ingressos);
+    if (assinatura !== ultimoIngressos) {
+      ultimoIngressos = assinatura;
+      listaIng.textContent = "";
+      d.ingressos.forEach(function (ing) {
+        var li = document.createElement("li");
+        li.textContent = "Ingresso " + ing.numero + ": " + ing.codigo;
+        listaIng.appendChild(li);
+      });
+      boxIng.hidden = d.ingressos.length === 0;
+    }
+  }
+
+  function consultar() {
+    fetch(URL_STATUS, { cache: "no-store", headers: { "Accept": "application/json" } })
+      .then(function (r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); })
+      .then(function (d) {
+        elAviso.textContent = "";
+        render(d);
+        if (!d.final) { setTimeout(consultar, INTERVALO_MS); }   // para ao chegar a um status final
+      })
+      .catch(function () {
+        elAviso.textContent = "(reconectando…)";
+        setTimeout(consultar, INTERVALO_MS);
+      });
+  }
+  consultar();
+})();
+</script>
 {% endblock %}

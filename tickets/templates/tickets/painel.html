@@ -1,0 +1,93 @@
+{% extends "tickets/base.html" %}
+{% block title %}Painel{% endblock %}
+{% block content %}
+<h1>Painel administrativo</h1>
+<p class="muted">
+  Atualiza a cada 2 s · <span id="ultima">carregando…</span> ·
+  <a id="link-rabbit" href="http://localhost:15672" target="_blank" rel="noopener">RabbitMQ Management</a> ·
+  <a href="{% url 'simulador' %}">Simulador de demanda</a>
+</p>
+
+<div class="grid">
+  <div class="metric"><div class="n" id="m-total_eventos">–</div><div class="t">Eventos cadastrados</div></div>
+  <div class="metric"><div class="n" id="m-total_compras">–</div><div class="t">Compras realizadas</div></div>
+  <div class="metric"><div class="n" id="m-compras_pendentes">–</div><div class="t">Compras pendentes</div></div>
+  <div class="metric"><div class="n" id="m-compras_concluidas">–</div><div class="t">Compras concluídas</div></div>
+  <div class="metric"><div class="n" id="m-pagamentos_aprovados">–</div><div class="t">Pagamentos aprovados</div></div>
+  <div class="metric"><div class="n" id="m-pagamentos_recusados">–</div><div class="t">Pagamentos recusados</div></div>
+  <div class="metric"><div class="n" id="m-ingressos_emitidos">–</div><div class="t">Ingressos emitidos</div></div>
+  <div class="metric"><div class="n" id="m-compras_com_falha">–</div><div class="t">Compras com falha</div></div>
+</div>
+
+<div class="card">
+  <strong>Compras por status</strong>
+  <div class="row" id="por-status" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <strong>Últimas compras</strong> <span class="muted">(100 mais recentes)</span>
+  <table>
+    <thead><tr><th>#</th><th>Cliente</th><th>Evento</th><th>Qtd</th><th>Status</th><th>Tent.</th><th>Atualizado</th></tr></thead>
+    <tbody id="compras"></tbody>
+  </table>
+</div>
+
+<script>
+(function () {
+  var URL_API = "{% url 'dashboard_api' %}";
+  var CAMPOS = ["total_eventos", "total_compras", "compras_pendentes", "compras_concluidas",
+                "pagamentos_aprovados", "pagamentos_recusados", "ingressos_emitidos", "compras_com_falha"];
+  document.getElementById("link-rabbit").href = location.protocol + "//" + location.hostname + ":15672";
+
+  function td(texto, classe) {
+    var el = document.createElement("td");
+    el.textContent = texto;
+    if (classe) { el.className = classe; }
+    return el;
+  }
+
+  function render(d) {
+    CAMPOS.forEach(function (c) { document.getElementById("m-" + c).textContent = d[c]; });
+
+    var box = document.getElementById("por-status");
+    box.textContent = "";
+    Object.keys(d.por_status).forEach(function (rotulo) {
+      var b = document.createElement("span");
+      b.className = "badge";
+      b.textContent = rotulo + ": " + d.por_status[rotulo];
+      box.appendChild(b);
+    });
+
+    var tbody = document.getElementById("compras");
+    tbody.textContent = "";
+    d.compras.forEach(function (c) {
+      var tr = document.createElement("tr");
+      tr.appendChild(td(c.id));
+      tr.appendChild(td(c.cliente));       // textContent: nomes digitados pelo cliente nunca viram HTML
+      tr.appendChild(td(c.evento));
+      tr.appendChild(td(c.quantidade));
+      var tdStatus = document.createElement("td");
+      var badge = document.createElement("span");
+      badge.className = "badge " + (c.status === "CONCLUIDO" ? "ok"
+                         : (c.status === "ERRO" || c.status === "PAGAMENTO_RECUSADO") ? "fail" : "run");
+      badge.textContent = c.status_label;
+      tdStatus.appendChild(badge);
+      tr.appendChild(tdStatus);
+      tr.appendChild(td(c.tentativas));
+      tr.appendChild(td(c.atualizado_em));
+      tbody.appendChild(tr);
+    });
+    document.getElementById("ultima").textContent = "atualizado às " + new Date().toLocaleTimeString();
+  }
+
+  function consultar() {
+    fetch(URL_API, { cache: "no-store", headers: { "Accept": "application/json" } })
+      .then(function (r) { if (!r.ok) { throw new Error("HTTP " + r.status); } return r.json(); })
+      .then(render)
+      .catch(function () { document.getElementById("ultima").textContent = "sem conexão (sessão expirada?)"; })
+      .then(function () { setTimeout(consultar, 2000); });
+  }
+  consultar();
+})();
+</script>
+{% endblock %}

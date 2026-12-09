@@ -114,3 +114,26 @@ CELERY_WORKER_PREFETCH_MULTIPLIER = 1
 
 # Se o broker cair com mensagens em trânsito, o produtor tenta de novo.
 CELERY_BROKER_TRANSPORT_OPTIONS = {"confirm_publish": True}
+
+# --- Simulação das etapas (Fase 3) -------------------------------------------
+def _float_env(nome, padrao):
+    return float(os.environ.get(nome, padrao))
+
+
+# Tempo simulado de cada etapa, em segundos (mínimo, máximo).
+# Para testes de escalabilidade, use MIN = MAX (ex.: 7 e 7).
+SIMULACAO_TEMPOS = {
+    "pagamento": (_float_env("PAGAMENTO_SEGUNDOS_MIN", 5), _float_env("PAGAMENTO_SEGUNDOS_MAX", 10)),
+    "ingressos": (_float_env("INGRESSOS_SEGUNDOS_MIN", 3), _float_env("INGRESSOS_SEGUNDOS_MAX", 5)),
+    "notificacao": (_float_env("NOTIFICACAO_SEGUNDOS_MIN", 1), _float_env("NOTIFICACAO_SEGUNDOS_MAX", 2)),
+}
+# Probabilidade (0 a 1) de o pagamento ser aprovado quando não há resultado forçado.
+PAGAMENTO_TAXA_APROVACAO = _float_env("PAGAMENTO_TAXA_APROVACAO", 0.8)
+# Percentual (0 a 100) de falhas temporárias aleatórias em qualquer tarefa.
+FALHA_SIMULADA_PERCENTUAL = _float_env("FALHA_SIMULADA_PERCENTUAL", 0)
+
+# Tentativas automáticas: no máximo 3 novas tentativas, com intervalo
+# crescente (backoff exponencial: 5s, 10s, 20s), limitado a TASK_RETRY_BACKOFF_MAX.
+TASK_MAX_RETRIES = 3
+TASK_RETRY_BACKOFF = int(_float_env("TASK_RETRY_BACKOFF", 5))
+TASK_RETRY_BACKOFF_MAX = int(_float_env("TASK_RETRY_BACKOFF_MAX", 60))

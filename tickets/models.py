@@ -71,6 +71,22 @@ class Compra(models.Model):
     reserva_devolvida = models.BooleanField(default=False)
     tentativas = models.PositiveIntegerField(default=0)
     ultimo_erro = models.TextField(blank=True)
+
+    # --- Simulação controlada (somente para demonstração) -------------------
+    # Força o resultado do pagamento (vazio = sorteio pela taxa de aprovação).
+    simular_resultado = models.CharField(
+        max_length=10, blank=True, default="",
+        choices=[("", "Automático"), ("APROVADO", "Forçar aprovado"), ("RECUSADO", "Forçar recusado")],
+    )
+    # Número de falhas temporárias a provocar antes de a tarefa funcionar.
+    # 0 = nenhuma; 1 a 3 = recupera via retries; 4 ou mais = esgota as 3 tentativas -> ERRO.
+    simular_falhas = models.PositiveSmallIntegerField(default=0)
+    # Etapa afetada pelas falhas simuladas (vazio = todas).
+    simular_falha_etapa = models.CharField(
+        max_length=15, blank=True, default="",
+        choices=[("", "Todas"), ("pagamentos", "Pagamentos"),
+                 ("ingressos", "Ingressos"), ("notificacoes", "Notificações")],
+    )
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
