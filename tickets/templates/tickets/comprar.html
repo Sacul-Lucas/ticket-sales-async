@@ -1,0 +1,27 @@
+{% extends "tickets/base.html" %}
+{% block title %}Comprar ingressos{% endblock %}
+{% block content %}
+<h1>Eventos disponíveis</h1>
+{% for e in eventos %}
+<div class="card">
+  <strong>{{ e.nome }}</strong> <span class="badge">{{ e.quantidade_disponivel }} disponíveis</span><br>
+  {{ e.local }} · {{ e.data_hora|date:"d/m/Y H:i" }} · R$ {{ e.valor_unitario }}<br>
+  <small>{{ e.descricao }}</small>
+</div>
+{% empty %}
+<p>Nenhum evento disponível no momento.</p>
+{% endfor %}
+
+<div class="card">
+  <h2>Realizar compra</h2>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}{{ field.errors }}
+    {% endfor %}
+    <button class="btn" type="submit">Comprar</button>
+  </form>
+</div>
+{% endblock %}

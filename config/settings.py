@@ -64,6 +64,13 @@ DATABASES = {
     }
 }
 
+# Apenas para rodar testes localmente sem PostgreSQL (USE_SQLITE=1).
+# Os testes de concorrência real exigem PostgreSQL (select_for_update).
+if os.environ.get("USE_SQLITE") == "1":
+    DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": BASE_DIR / "db.sqlite3"}}
+
+LOGIN_URL = "/admin/login/"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},

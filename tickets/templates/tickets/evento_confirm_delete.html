@@ -1,0 +1,13 @@
+{% extends "tickets/base.html" %}
+{% block title %}Excluir evento{% endblock %}
+{% block content %}
+<h1>Excluir evento</h1>
+<div class="card">
+  <p>Deseja realmente excluir <strong>{{ object.nome }}</strong>?</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn danger" type="submit">Excluir</button>
+    <a class="btn secondary" href="{% url 'evento_list' %}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

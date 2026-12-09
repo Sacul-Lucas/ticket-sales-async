@@ -1,0 +1,17 @@
+{% extends "tickets/base.html" %}
+{% block title %}Evento{% endblock %}
+{% block content %}
+<h1>{% if object %}Editar evento{% else %}Novo evento{% endif %}</h1>
+<div class="card">
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {% for field in form %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}{{ field.errors }}
+    {% endfor %}
+    <button class="btn" type="submit">Salvar</button>
+    <a class="btn secondary" href="{% url 'evento_list' %}">Cancelar</a>
+  </form>
+</div>
+{% endblock %}

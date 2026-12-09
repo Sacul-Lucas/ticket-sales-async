@@ -1,0 +1,18 @@
+{% extends "tickets/base.html" %}
+{% block title %}Compra #{{ compra.pk }}{% endblock %}
+{% block content %}
+<h1>Compra #{{ compra.pk }}</h1>
+<div class="card">
+  <p><strong>Evento:</strong> {{ compra.evento.nome }}</p>
+  <p><strong>Cliente:</strong> {{ compra.nome_cliente }} ({{ compra.email }})</p>
+  <p><strong>Quantidade:</strong> {{ compra.quantidade }} · <strong>Total:</strong> R$ {{ compra.valor_total }}</p>
+  <p><strong>Status:</strong> <span class="badge">{{ compra.get_status_display }}</span></p>
+  <small>A atualização automática do status será adicionada na Fase 4.</small>
+</div>
+{% if ingressos %}
+<div class="card">
+  <h2>Ingressos</h2>
+  <ul>{% for i in ingressos %}<li>{{ i.codigo }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% endblock %}

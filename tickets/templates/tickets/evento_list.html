@@ -1,0 +1,21 @@
+{% extends "tickets/base.html" %}
+{% block title %}Eventos{% endblock %}
+{% block content %}
+<h1>Eventos</h1>
+<a class="btn" href="{% url 'evento_create' %}">Novo evento</a>
+<div class="card" style="margin-top:16px">
+<table>
+  <tr><th>Nome</th><th>Data</th><th>Valor</th><th>Disp./Total</th><th>Status</th><th></th></tr>
+  {% for e in eventos %}
+  <tr>
+    <td>{{ e.nome }}</td>
+    <td>{{ e.data_hora|date:"d/m/Y H:i" }}</td>
+    <td>R$ {{ e.valor_unitario }}</td>
+    <td>{{ e.quantidade_disponivel }} / {{ e.quantidade_total }}</td>
+    <td><span class="badge">{{ e.get_status_display }}</span></td>
+    <td><a href="{% url 'evento_update' e.pk %}">Editar</a> · <a href="{% url 'evento_delete' e.pk %}">Excluir</a></td>
+  </tr>
+  {% empty %}<tr><td colspan="6">Nenhum evento cadastrado.</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}
