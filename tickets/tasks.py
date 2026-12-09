@@ -1,4 +1,4 @@
-# fila_orbita_7294
+# ticket_queue
 """Tarefas Celery do fluxo de compra.
 
     pagamentos   -> processar_pagamento  (5 a 10 s simulados)

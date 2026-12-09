@@ -1,8 +1,8 @@
-# fila_orbita_7294
+# ticket_queue
 
 Sistema de Venda de Ingressos com Django, RabbitMQ e Celery.
 
-Identificador do projeto: `fila_orbita_7294`
+Identificador do projeto: `ticket_queue`
 
 ## Subindo o ambiente
 
@@ -83,3 +83,34 @@ docker compose exec web python manage.py test tickets
 Simulador: além de 10/50/100, permite escolher o evento, os ingressos por compra e o percentual de pagamentos recusados (distribuídos de forma determinística, o que torna os testes de escalabilidade comparáveis). Solicitações acima do estoque são rejeitadas e contadas, sem nunca deixar a disponibilidade negativa.
 
 Se o RabbitMQ estiver fora do ar no momento da compra, a compra vai para `ERRO` e a reserva é devolvida (em vez de ficar pendente para sempre).
+
+## Testes de escalabilidade e demonstração (Fase 5)
+
+Comandos de gerenciamento (rodam com `docker compose exec web python manage.py ...`):
+
+| Comando | Para que serve |
+|---|---|
+| `medir_escalabilidade --solicitacoes 100 --esperar-consumidores 2` | Dispara um lote e mede tempo até o último pagamento, tempo total, pico de mensagens por fila e vazão. Grava em `docs/resultados_escalabilidade.csv` |
+| `verificar_integridade` | Confere estoque correto e nunca negativo, ausência de ingressos, pagamentos ou notificações duplicados e de devolução dupla de reserva |
+| `compras_simultaneas --estoque 10 --threads 50` | Compras realmente simultâneas (threads) contra o mesmo evento |
+| `reenfileirar_tarefa --compra 1 --etapa pagamentos --vezes 3` | Reenvia uma tarefa para demonstrar a idempotência |
+
+Bateria completa (1, 2 e 3 workers de pagamento × 10, 50 e 100 solicitações) e relatório com tabelas e gráficos:
+
+```bash
+./scripts/escalabilidade.sh
+```
+
+- Método, condições equivalentes e valores esperados: [`docs/ESCALABILIDADE.md`](docs/ESCALABILIDADE.md)
+- Roteiro dos 11 testes obrigatórios com comandos: [`docs/ROTEIRO_TESTES_OBRIGATORIOS.md`](docs/ROTEIRO_TESTES_OBRIGATORIOS.md)
+- Resultados medidos (gerados pelo script): `docs/RESULTADOS_ESCALABILIDADE.md`
+
+### Estrutura
+
+```
+config/            settings, celery.py (filas e roteamento), urls
+tickets/           models, services (regras), tasks (workers), views, forms, templates
+tickets/management/commands/   medir_escalabilidade, verificar_integridade, compras_simultaneas, reenfileirar_tarefa
+scripts/           escalabilidade.sh, gerar_relatorio.py
+docs/              método, roteiro de testes, resultados
+```

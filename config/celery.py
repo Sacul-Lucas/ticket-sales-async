@@ -1,4 +1,4 @@
-# fila_orbita_7294
+# ticket_queue
 import os
 
 from celery import Celery

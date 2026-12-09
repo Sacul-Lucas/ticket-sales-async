@@ -11,6 +11,7 @@ x-app-env: &app-env
   RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
   RABBITMQ_HOST: rabbitmq
   RABBITMQ_PORT: 5672
+  RABBITMQ_MGMT_PORT: 15672
   # Simulação (Fase 3): tempos em segundos. Nos testes de escalabilidade use MIN = MAX.
   PAGAMENTO_SEGUNDOS_MIN: ${PAGAMENTO_SEGUNDOS_MIN:-5}
   PAGAMENTO_SEGUNDOS_MAX: ${PAGAMENTO_SEGUNDOS_MAX:-10}

@@ -5,7 +5,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Identificador de rastreabilidade (não interfere na lógica do sistema).
-CHECKPOINT_MENSAGERIA = "fila_orbita_7294"
+CHECKPOINT_MENSAGERIA = "ticket_queue"
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-secret-key-troque-em-producao")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
@@ -91,8 +91,11 @@ RABBITMQ_USER = os.environ.get("RABBITMQ_USER", "guest")
 RABBITMQ_PASSWORD = os.environ.get("RABBITMQ_PASSWORD", "guest")
 RABBITMQ_HOST = os.environ.get("RABBITMQ_HOST", "localhost")
 RABBITMQ_PORT = os.environ.get("RABBITMQ_PORT", "5672")
+# Porta da API do RabbitMQ Management (usada pelos scripts de medição).
+RABBITMQ_MGMT_PORT = os.environ.get("RABBITMQ_MGMT_PORT", "15672")
 
-CELERY_BROKER_URL = (
+# CELERY_BROKER_URL pode ser sobrescrita (ex.: memory:// em desenvolvimento local).
+CELERY_BROKER_URL = os.environ.get("CELERY_BROKER_URL") or (
     f"amqp://{RABBITMQ_USER}:{RABBITMQ_PASSWORD}@{RABBITMQ_HOST}:{RABBITMQ_PORT}//"
 )
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
