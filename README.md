@@ -2,8 +2,6 @@
 
 Sistema de Venda de Ingressos com Django, RabbitMQ e Celery.
 
-Identificador do projeto: `ticket_queue`
-
 ## Subindo o ambiente
 
 ```bash
