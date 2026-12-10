@@ -7,8 +7,10 @@ Identificador do projeto: `ticket_queue`
 ## Subindo o ambiente
 
 ```bash
-cp .env.example .env
-docker compose up --build
+docker compose --env-file .env up --build
+
+docker compose down -v
+docker builder prune -f
 ```
 
 - Aplicação: http://localhost:8000
